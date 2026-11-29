@@ -142,4 +142,6 @@ EOF
 sync
 END
 
+cp arch_live grub_chroot/efi/ -r
+
 umountall
