@@ -29,6 +29,8 @@ fi
 
 cp update-arch.sh ./arch_chroot/usr/bin/live-update
 chmod +x ./arch_chroot/usr/bin/live-update
+mkdir -p arch_chroot/etc/NetworkManager/system-connections
+cp *.nmconnection arch_chroot/etc/NetworkManager/system-connections #|| true # copy any nmconnections from this dir to guest
 mount --bind arch_chroot arch_chroot
 ./arch_chroot/bin/arch-chroot arch_chroot /usr/bin/live-update --chroot #run update script inside chroot
 mount | grep $PWD | cut -d' ' -f 3 | xargs umount -l || true #unmount everything related to this directory
