@@ -159,7 +159,7 @@ systemd-cryptsetup detach newroot ||true #close the encrypted device if its open
 rm -f /run/filesystem.esquashfs.new
 truncate -s 4G /run/filesystem.esquashfs.new #allocate backing file. TODO: this will cause problems if the uncompressed root size is >4GB. this will cause problems on FAT filesystems, which this likely will be, since its an efi partition
 systemd-cryptsetup attach newroot /run/filesystem.esquashfs.new none plain #map dm-crypt device to backing file
-mksquashfs / /dev/mapper/newroot -comp zstd -Xcompression-level 19 -b 1M -noappend -wildcards -e 'boot/initramfs*.img boot/vmlinuz*' 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*' 'var/cache/pacman/pkg' 'var/log' 'filesystem.esquashfs' #create new squashfs on mapped device
+mksquashfs / /dev/mapper/newroot -comp zstd -Xcompression-level 19 -b 1M -noappend -regex -wildcards -e 'boot/initramfs*.img boot/vmlinuz*' 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*' 'var/cache/pacman/pkg' 'var/log' 'usr/share/locale/!(en|en_*|locale.alias)' 'filesystem.esquashfs' #create new squashfs on mapped device
 size=$(unsquashfs -s /dev/mapper/newroot | grep -i "filesystem size" | cut -d' ' -f3) #get final compressed size
 size=$(( $size + 1024 ))
 systemd-cryptsetup detach newroot #close
