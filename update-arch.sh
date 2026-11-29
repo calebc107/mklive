@@ -96,6 +96,16 @@ echo flash drive is now safe to unplug
 END
 chmod +x /bin/live-toram
 
+cat << 'END' > /bin/ramf
+#!/bin/bash -e
+kexec -l --reuse-cmdline --initrd /boot/initramfs-linux-live.img /boot/vmlinuz-linux
+umount -a || true
+echo u>/proc/sysrq-trigger
+sync
+kexec -xye
+END
+chmod +x /bin/ramf
+
 # set default services
 systemctl enable NetworkManager plasmalogin sshd avahi-daemon
 systemctl set-default graphical
