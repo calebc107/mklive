@@ -41,9 +41,8 @@ mkdir -p /efi
 mount $PART /efi
 grub-install --target x86_64-efi --boot-directory /efi/boot --removable --force --skip-fs-probe --efi-directory /efi --no-nvram $DEV
 grub-install --target i386-pc    --boot-directory /efi/boot $DEV
-mkdir -p efi/tools efi/debian 
+mkdir -p efi/tools efi/debian
 cp /boot/memtest86+* /usr/share/efi-shell-x64/shellx64.efi efi/tools
-
 for arch in amd64 arm64 armhf i386 loong64 ppc64el riscv64 s390x; do
 	[ -f efi/tools/busybox.\$arch ] && continue
 	curl "http://ftp.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-10_\$arch.deb" | \
@@ -70,16 +69,13 @@ cat << EOF | xargs -i cp -L --parents {} ./
 /bin/mokutil
 /bin/busybox
 EOF
-
 MODULES="efivarfs evdev usbhid hid-generic xhci-hcd ehci-hcd uhci-hcd ohci-hcd xhci-pci ehci-pci uhci-pci ohci-pci"
 echo \$MODULES|xargs modprobe -aS \$uname --show-depends |cut -d" " -f2 | xargs -i cp --parents {} ./
 depmod -ab . \$uname
-
-
 cat << EOF > init
 #!/bin/busybox sh
 /bin/busybox --install -s /bin
-modprobe -av \$MODULES
+modprobe -a \$MODULES
 mount -t devtmpfs devtmpfs /dev
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
@@ -88,7 +84,6 @@ mount -t efivarfs efivarfs /sys/firmware/efi/efivars
 poweroff -f
 EOF
 chmod +x init
-
 find . -print0 | cpio --null -ov --format=newc | gzip -9 > /efi/debian/busybox.img
 cd /
 
@@ -104,27 +99,21 @@ insmod gfxterm
 insmod gettext
 loadfont unicode
 terminal_output gfxterm
-
 probe -u \$root --set=rootuuid
-
 menuentry "Platform: \$grub_platform" {
 	echo
 }
-
 menuentry "Continue Startup" {
 	exit
 }
-
 menuentry "Arch 64-bit"{
         linux /arch_live/vmlinuz-linux rd.systemd.mount-extra=UUID=\$rootuuid:/run/live/medium:auto:defaults,ro SYSTEMD_SULOGIN_FORCE=1
         initrd /arch_live/initramfs-linux-live.img
 }
-
 menuentry "Debian busybox"{
         linux /debian/vmlinuz
         initrd /debian/busybox.img
 }
-
 if [ \$grub_platform = efi ]; then
 	menuentry "Memtest86+ 64 bit (EFI)"{
 		linux /tools/memtest86+x64.efi
@@ -143,16 +132,13 @@ else
 		linux /tools/memtest86+x64.bin
 	}
 fi
-
 menuentry "Reboot" {
 	reboot
 }
-
 menuentry "Power Off" {
 	halt
 }
 EOF
-umount /efi
 sync
 END
 
