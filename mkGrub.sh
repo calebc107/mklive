@@ -45,7 +45,7 @@ mkdir -p efi/tools efi/debian
 cp /boot/memtest86+* /usr/share/efi-shell-x64/shellx64.efi efi/tools
 for arch in amd64 arm64 armhf i386 loong64 ppc64el riscv64 s390x; do
 	[ -f efi/tools/busybox.\$arch ] && continue
-	curl "http://ftp.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-10_\$arch.deb" | \
+	curl "https://ftp.debian.org/debian/pool/main/b/busybox/busybox-static_1.38.0-3+b1_\$arch.deb" | \
 	dpkg --fsys-tarfile /dev/stdin | \
 	tar xO ./usr/bin/busybox > efi/tools/busybox.\$arch
 done
