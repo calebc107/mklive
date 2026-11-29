@@ -19,15 +19,15 @@ pacman -S  --noconfirm --needed \
     amd-ucode autoconf automake avahi base base-devel \
     bash-completion breeze-gtk curl dolphin dosfstools \
     e2fsprogs efitools efibootmgr firefox fuse git gnome-disk-utility \
-    gparted grub htop intel-ucode iotop iperf3 konsole \
+    gparted grub htop intel-ucode iotop iperf3 konsole kexec-tools \
     less libtool linux linux-firmware lshw make memtest86+ \
     memtest86+-efi mkinitcpio edk2-shell kate ark \
     mokutil nano net-tools networkmanager ntfs-3g openssh \
-    pkg-config plasma-meta rsync screen \
-    sddm sddm-kcm squashfs-tools sudo testdisk wget \
+    plasma-login-manager pkg-config plasma-meta rsync screen \
+    squashfs-tools sudo testdisk wget \
     xf86-video-amdgpu xf86-video-ati xf86-video-fbdev \
     xf86-video-intel xf86-video-nouveau xf86-video-vesa \
-    usbutils chntpw lsof clamav
+    usbutils chntpw lsof clamav lvm2 unzip mpv vulkan-nouveau
 
 #write configs for live boot
 cat << END > /etc/fstab.initramfs
@@ -97,7 +97,7 @@ END
 chmod +x /bin/live-toram
 
 # set default services
-systemctl enable NetworkManager sddm sshd avahi-daemon
+systemctl enable NetworkManager plasmalogin sshd avahi-daemon
 systemctl set-default graphical
 systemctl mask ldconfig systemd-timesyncd
 ldconfig -X
@@ -112,19 +112,11 @@ kwriteconfig6 --file ksmserverrc --group General --key confirmLogout False
 kwriteconfig6 --file PlasmaDiscoverUpdates --group Global --key UseUnattendedUpdates false 
 kwriteconfig6 --file powerdevilrc --group Battery --group SuspendAndShutdown --key AutoSuspendAction 0 
 kwriteconfig6 --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction 0 
-END
-
-#set sddm theme
-mkdir -p /etc/sddm.conf.d/
-cat << END > /etc/sddm.conf.d/kde_settings.conf
-[Theme]
-Current=breeze
-CursorTheme=breeze_cursors
+cat << EOF > /home/$user/.config/plasma-welcomerc
 [General]
-DisplayServer=wayland
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
-[Wayland]
-CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+ShowUpdatePage=false
+EOF
+firefox --headless -CreateProfile user
 END
 
 #add user group to sudo and disable warning
