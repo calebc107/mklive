@@ -43,11 +43,12 @@ grub-install --target x86_64-efi --boot-directory /efi/boot --removable --force 
 grub-install --target i386-pc    --boot-directory /efi/boot $DEV
 mkdir -p efi/tools efi/debian
 cp /boot/memtest86+* /usr/share/efi-shell-x64/shellx64.efi efi/tools
+base=\$(apt download --print-uris busybox-static|cut -d\  -f1|sed "s/'//g")
 for arch in amd64 arm64 armhf i386 loong64 ppc64el riscv64 s390x; do
 	[ -f efi/tools/busybox.\$arch ] && continue
-	curl "https://ftp.debian.org/debian/pool/main/b/busybox/busybox-static_1.38.0-3+b1_\$arch.deb" | \
+	curl "\${base/amd64.deb/\$arch.deb}" | \
 	dpkg --fsys-tarfile /dev/stdin | \
-	tar xO ./usr/bin/busybox > efi/tools/busybox.\$arch
+	tar xO ./usr/bin/busybox > efi/tools/busybox.\$arch || rm efi/tools/busybox.\$arch
 done
 
 #make busybox initrd
@@ -80,8 +81,16 @@ mount -t devtmpfs devtmpfs /dev
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t efivarfs efivarfs /sys/firmware/efi/efivars
-/bin/sh
-poweroff -f
+if grep -qw "disablesecureboot" /proc/cmdline; then
+    set -x
+    echo -e '12345678\\n12345678' | mokutil --disable-validation
+	echo system will reboot in 5 seconds
+	sleep 5
+	echo b > /proc/sysrq-trigger
+else
+    setsid cttyhack /bin/sh
+    echo b > /proc/sysrq-trigger
+fi
 EOF
 chmod +x init
 find . -print0 | cpio --null -ov --format=newc | gzip -9 > /efi/debian/busybox.img
@@ -110,10 +119,22 @@ menuentry "Arch 64-bit"{
         linux /arch_live/vmlinuz-linux rd.systemd.mount-extra=UUID=\$rootuuid:/run/live/medium:auto:defaults,ro SYSTEMD_SULOGIN_FORCE=1
         initrd /arch_live/initramfs-linux-live.img
 }
+
+menuentry "Arch 64-bit Console"{
+        linux /arch_live/vmlinuz-linux systemd.unit=multi-user.target rd.systemd.mount-extra=UUID=\$rootuuid:/run/live/medium:auto:defaults,ro SYSTEMD_SULOGIN_FORCE=1
+        initrd /arch_live/initramfs-linux-live.img
+}
+
 menuentry "Debian busybox"{
         linux /debian/vmlinuz
         initrd /debian/busybox.img
 }
+
+menuentry "Disable Secure Boot"{
+		linux /debian/vmlinuz disablesecureboot
+		initrd /debian/busybox.img
+}
+
 if [ \$grub_platform = efi ]; then
 	menuentry "Memtest86+ 64 bit (EFI)"{
 		linux /tools/memtest86+x64.efi
